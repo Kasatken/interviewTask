@@ -3,6 +3,7 @@ import { date, money, percent, quantity } from './format.js';
 
 const dialog = document.getElementById('breakdown');
 const title = document.getElementById('breakdown-title');
+const error = document.getElementById('breakdown-error');
 const content = document.getElementById('breakdown-content');
 
 const LINE_COLUMNS = [
@@ -12,40 +13,63 @@ const LINE_COLUMNS = [
 ];
 
 function totals({ revenue, cogs, expenses, profit }) {
-  const margin = revenue > 0 ? profit / revenue : null;
+  const step = (label, value, className = '') =>
+    el('div', { className }, el('span', { className: 'muted' }, label), el('strong', {}, value));
+
   return el(
-    'p',
-    {},
-    `Выручка ${money(revenue)} − себестоимость ${money(cogs)} − расходы ${money(expenses)} = `,
-    el('strong', {}, `прибыль ${money(profit)}`),
-    `, маржа ${percent(margin)}`,
+    'div',
+    { className: 'totals' },
+    step('Выручка', money(revenue)),
+    step('Себестоимость', money(-cogs)),
+    step('Расходы', money(-expenses)),
+    step('Прибыль', money(profit), 'result'),
+    step('Маржа', percent(revenue > 0 ? profit / revenue : null)),
   );
 }
 
-function saleDetails(sale) {
+function operationDetails(operation, { onReturn, onDelete }) {
+  const isReturn = operation.kind === 'return';
   const lines = [
-    { label: 'Выручка', formula: `${quantity(sale.qty)} × ${money(sale.unitPrice)}`, amount: sale.revenue },
-    ...sale.lots.map((lot) => ({
-      label: `Партия от ${date(lot.purchaseDate)}`,
-      formula: `${quantity(lot.qty)} × ${money(lot.unitCost)}`,
+    { label: 'Выручка', formula: `${quantity(operation.qty)} × ${money(operation.unitPrice)}`, amount: operation.revenue },
+    ...operation.lots.map((lot) => ({
+      label: isReturn ? `Вернулось в партию от ${date(lot.date)}` : `Партия от ${date(lot.date)}`,
+      formula: `${quantity(Math.abs(lot.qty))} × ${money(lot.unitCost)}`,
       amount: -lot.qty * lot.unitCost,
     })),
-    { label: 'Комиссия', amount: -sale.commission },
-    { label: 'Логистика', amount: -sale.logistics },
-    { label: 'Реклама', amount: -sale.ads },
-    { label: 'Прибыль', amount: sale.profit },
+    { label: isReturn ? 'Комиссия возвращена' : 'Комиссия', amount: -operation.commission },
+    { label: isReturn ? 'Обратная логистика' : 'Логистика', amount: -operation.logistics },
+    { label: 'Реклама', amount: -operation.ads },
+    { label: 'Прибыль', amount: operation.profit },
   ];
+
+  const action = (label, run) => el('button', { type: 'button', className: 'link', onclick: () => run(operation) }, label);
+  const name = isReturn ? 'Возврат' : 'Продажа';
 
   return el(
     'section',
     {},
-    el('h3', {}, `${date(sale.date)}, ${sale.marketplace}, ${sale.product}`),
+    el(
+      'div',
+      { className: 'section-head' },
+      el('h3', {}, `${name} ${date(operation.date)}, ${operation.marketplace}, ${operation.product}`),
+      el('div', { className: 'actions' }, ...(isReturn ? [] : [action('Оформить возврат', onReturn)]), action('Удалить', onDelete)),
+    ),
     el('div', { className: 'table-wrap' }, table({ columns: LINE_COLUMNS, rows: lines })),
   );
 }
 
-export function openBreakdown({ heading, metrics, sales }) {
+export function openBreakdown({ heading, metrics, operations, total = operations.length, ...actions }) {
   title.textContent = heading;
-  content.replaceChildren(totals(metrics), ...sales.map(saleDetails));
+  error.textContent = '';
+  content.replaceChildren(totals(metrics), ...operations.map((operation) => operationDetails(operation, actions)));
+  if (total > operations.length) {
+    content.append(el('p', { className: 'muted' }, `Показаны последние ${operations.length} операций из ${total}.`));
+  }
   dialog.showModal();
 }
+
+export const closeBreakdown = () => dialog.close();
+
+export const showBreakdownError = (message) => {
+  error.textContent = message;
+};

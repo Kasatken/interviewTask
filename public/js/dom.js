@@ -4,6 +4,10 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+export function setPressed(group, key) {
+  for (const button of group.children) button.ariaPressed = String(button.dataset.key === key);
+}
+
 export function table({ columns, rows, footer, onSelect }) {
   if (rows.length === 0) return el('p', { className: 'muted' }, 'За выбранный период данных нет');
 
