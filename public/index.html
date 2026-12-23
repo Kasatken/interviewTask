@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EXPIM: управленческая аналитика</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Управленческая аналитика</h1>
+      <div class="actions">
+        <button type="button" data-open="purchase-dialog">Добавить поступление</button>
+        <button type="button" data-open="sale-dialog" class="primary">Добавить продажу</button>
+      </div>
+    </header>
+
+    <main>
+      <form id="period" class="period">
+        <label>С <input type="date" name="from" /></label>
+        <label>По <input type="date" name="to" /></label>
+        <button type="button" data-preset="week">7 дней</button>
+        <button type="button" data-preset="month">Этот месяц</button>
+        <button type="button" data-preset="all">Всё время</button>
+      </form>
+
+      <p id="status" class="status" role="status"></p>
+
+      <section id="kpis" class="kpis" aria-label="Главные показатели"></section>
+
+      <section>
+        <div class="section-head">
+          <h2>Прибыль</h2>
+          <div id="grouping" class="tabs" role="group" aria-label="Группировка">
+            <button type="button" data-group="byProductAndMarketplace">Товар и площадка</button>
+            <button type="button" data-group="byProduct">Товары</button>
+            <button type="button" data-group="byMarketplace">Площадки</button>
+          </div>
+        </div>
+        <p class="hint">Нажмите на строку или карточку выше, чтобы увидеть, из каких операций сложилась цифра.</p>
+        <div id="profit" class="table-wrap"></div>
+      </section>
+
+      <div class="columns">
+        <section>
+          <h2>Где больше всего расходов</h2>
+          <div id="expenses" class="table-wrap"></div>
+        </section>
+        <section>
+          <h2 id="stock-title">Остатки</h2>
+          <div id="stock" class="table-wrap"></div>
+        </section>
+      </div>
+
+      <div class="columns">
+        <section>
+          <h2>Продажи</h2>
+          <div id="sales" class="table-wrap"></div>
+        </section>
+        <section>
+          <h2>Поступления</h2>
+          <div id="purchases" class="table-wrap"></div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="breakdown" aria-labelledby="breakdown-title">
+      <div class="section-head">
+        <h2 id="breakdown-title"></h2>
+        <button type="button" data-close>Закрыть</button>
+      </div>
+      <div id="breakdown-content"></div>
+    </dialog>
+
+    <dialog id="purchase-dialog" aria-labelledby="purchase-title">
+      <form data-endpoint="/purchases">
+        <h2 id="purchase-title">Новое поступление</h2>
+        <label>Товар <select name="productId" data-catalog="products" required></select></label>
+        <label>Дата <input type="date" name="date" required /></label>
+        <label>Количество, шт <input type="number" name="qty" min="1" max="1000000" required /></label>
+        <label>Цена закупки за единицу, ₽ <input type="number" name="unitCost" min="0" max="10000000" step="0.01" required /></label>
+        <p class="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" data-close>Отмена</button>
+          <button type="submit" class="primary">Добавить поступление</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="sale-dialog" aria-labelledby="sale-title">
+      <form data-endpoint="/sales">
+        <h2 id="sale-title">Новая продажа</h2>
+        <label>Товар <select name="productId" data-catalog="products" required></select></label>
+        <label>Площадка <select name="marketplaceId" data-catalog="marketplaces" required></select></label>
+        <label>Дата <input type="date" name="date" required /></label>
+        <label>Количество, шт <input type="number" name="qty" min="1" max="1000000" required /></label>
+        <label>Цена продажи за единицу, ₽ <input type="number" name="unitPrice" min="0" max="10000000" step="0.01" required /></label>
+        <fieldset>
+          <legend>Расходы на всю продажу, ₽</legend>
+          <label>Комиссия <input type="number" name="commission" min="0" max="10000000" step="0.01" value="0" required /></label>
+          <label>Логистика <input type="number" name="logistics" min="0" max="10000000" step="0.01" value="0" required /></label>
+          <label>Реклама <input type="number" name="ads" min="0" max="10000000" step="0.01" value="0" required /></label>
+        </fieldset>
+        <p class="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" data-close>Отмена</button>
+          <button type="submit" class="primary">Добавить продажу</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
