@@ -72,6 +72,112 @@ tests/            FIFO, отчёты, загрузка, API, замер скор
 
 SQL главного отчёта лежит в [`src/db/profit-report.sql`](src/db/profit-report.sql). Он берёт данные из представления `operation_financials` в [`schema.sql`](src/db/schema.sql), где прибыль по операции определена один раз для всей системы.
 
+## База данных
+
+UML-диаграмма таблиц и представлений. Полное описание в [`schema.sql`](src/db/schema.sql), обоснование решений в [архитектуре](docs/architecture.md).
+
+```mermaid
+classDiagram
+  direction TB
+
+  class products {
+    id PK
+    sku UNIQUE
+    name
+  }
+  class marketplaces {
+    id PK
+    code UNIQUE
+    name
+  }
+  class product_mp_ids {
+    marketplace_id PK, FK
+    external_id PK
+    product_id FK
+  }
+  class purchases {
+    id PK
+    product_id FK
+    date
+    qty
+    unit_cost
+  }
+  class sales {
+    id PK
+    product_id FK
+    marketplace_id FK
+    external_id
+    date
+    qty
+    unit_price
+  }
+  class sale_expenses {
+    sale_id PK, FK
+    type PK
+    amount
+  }
+  class returns {
+    id PK
+    sale_id FK
+    external_id
+    date
+    qty
+    commission_refund
+    logistics
+  }
+  class fifo_allocations {
+    sale_id FK
+    return_id FK, NULL
+    purchase_id FK
+    qty
+    unit_cost
+  }
+  class raw_operations {
+    marketplace_id PK, FK
+    external_id PK
+    payload
+    loaded_at
+  }
+  class operations {
+    <<view>>
+    kind
+    id
+    date
+    product_id
+    marketplace_id
+  }
+  class operation_financials {
+    <<view>>
+    revenue
+    cogs
+    expenses
+    profit
+  }
+
+  products "1" -- "*" product_mp_ids : id на площадках
+  marketplaces "1" -- "*" product_mp_ids
+  products "1" -- "*" purchases : партии
+  products "1" -- "*" sales
+  marketplaces "1" -- "*" sales
+  marketplaces "1" -- "*" raw_operations : сырые ответы
+  sales "1" *-- "*" sale_expenses : расходы
+  sales "1" -- "*" returns : возвраты
+  sales "1" *-- "1..*" fifo_allocations : списания
+  returns "0..1" -- "*" fifo_allocations
+  purchases "1" -- "*" fifo_allocations
+
+  operations ..> sales
+  operations ..> returns
+  operation_financials ..> sales
+  operation_financials ..> returns
+  operation_financials ..> sale_expenses
+  operation_financials ..> fifo_allocations
+```
+
+- Сплошная линия: связь по внешнему ключу. Цифры на концах показывают, сколько записей связано.
+- Закрашенный ромб: записи удаляются вместе с продажей.
+- Пунктирная стрелка: представление читает данные из таблицы и своих данных не хранит.
+
 ## Правила расчёта
 
 - Прибыль = выручка - себестоимость - расходы. Маржа = прибыль / выручка.
