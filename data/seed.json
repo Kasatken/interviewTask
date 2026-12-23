@@ -1,7 +1,7 @@
 {
   "products": [
-    { "sku": "A", "name": "Товар А" },
-    { "sku": "B", "name": "Товар Б" }
+    { "sku": "A", "name": "Товар А", "marketplaceIds": { "ozon": "500001", "wb": "10000001" } },
+    { "sku": "B", "name": "Товар Б", "marketplaceIds": { "ozon": "500002", "wb": "10000002" } }
   ],
   "marketplaces": [
     { "code": "ozon", "name": "Ozon" },

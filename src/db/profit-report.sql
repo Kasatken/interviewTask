@@ -11,7 +11,7 @@ SELECT
   SUM(f.ads)        AS ads,
   SUM(f.expenses)   AS expenses,
   SUM(f.profit)     AS profit
-FROM sale_financials f
+FROM operation_financials f
 JOIN products p     ON p.id = f.product_id
 JOIN marketplaces m ON m.id = f.marketplace_id
 WHERE f.date BETWEEN :from AND :to

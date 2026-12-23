@@ -1,0 +1,38 @@
+[
+  {
+    "rrd_id": 9001,
+    "srid": "wb-3001",
+    "doc_type_name": "Продажа",
+    "nm_id": 10000002,
+    "sale_dt": "2026-12-10",
+    "quantity": 2,
+    "retail_price": 1200,
+    "commission_rub": 240,
+    "delivery_rub": 110,
+    "ads_rub": 60
+  },
+  {
+    "rrd_id": 9002,
+    "srid": "wb-3001",
+    "doc_type_name": "Возврат",
+    "nm_id": 10000002,
+    "sale_dt": "2026-12-14",
+    "quantity": 1,
+    "retail_price": 1200,
+    "commission_rub": 120,
+    "delivery_rub": 50,
+    "ads_rub": 0
+  },
+  {
+    "rrd_id": 9003,
+    "srid": "wb-3002",
+    "doc_type_name": "Продажа",
+    "nm_id": 10000003,
+    "sale_dt": "2026-12-15",
+    "quantity": 1,
+    "retail_price": 900,
+    "commission_rub": 90,
+    "delivery_rub": 50,
+    "ads_rub": 0
+  }
+]

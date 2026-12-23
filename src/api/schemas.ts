@@ -6,9 +6,10 @@ const MAX_QTY = 1_000_000;
 const MAX_MONEY = 1_000_000_000;
 
 const id = z.int().positive();
+const idFromUrl = z.coerce.number().pipe(id);
 const qty = z.int().positive().max(MAX_QTY);
 const money = z.int().nonnegative().max(MAX_MONEY);
-const optionalId = z.coerce.number().pipe(id).nullable().default(null);
+const code = z.string().trim().min(1).max(64);
 
 export const periodSchema = z
   .object({
@@ -17,9 +18,17 @@ export const periodSchema = z
   })
   .refine(({ from, to }) => from <= to, 'Начало периода позже конца');
 
-export const saleFilterSchema = periodSchema.safeExtend({
-  productId: optionalId,
-  marketplaceId: optionalId,
+export const operationFilterSchema = periodSchema.safeExtend({
+  productId: idFromUrl.nullable().default(null),
+  marketplaceId: idFromUrl.nullable().default(null),
+});
+
+export const idParamSchema = z.object({ id: idFromUrl });
+
+export const newProductSchema = z.object({
+  sku: code,
+  name: z.string().trim().min(1).max(200),
+  externalIds: z.array(z.object({ marketplaceId: id, externalId: code })).max(20),
 });
 
 export const newPurchaseSchema = z.object({
@@ -36,4 +45,12 @@ export const newSaleSchema = z.object({
   qty,
   unitPrice: money,
   expenses: z.object({ commission: money, logistics: money, ads: money }),
+});
+
+export const newReturnSchema = z.object({
+  saleId: id,
+  date: z.iso.date(),
+  qty,
+  commissionRefund: money,
+  logistics: money,
 });

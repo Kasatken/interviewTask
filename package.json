@@ -11,6 +11,7 @@
     "dev": "tsx watch src/server.ts",
     "seed": "tsx src/seed.ts",
     "test": "vitest run",
+    "bench": "tsx tests/bench.ts",
     "typecheck": "tsc"
   },
   "dependencies": {

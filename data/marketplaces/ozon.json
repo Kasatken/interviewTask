@@ -1,0 +1,26 @@
+{
+  "result": {
+    "operations": [
+      {
+        "operation_id": 7001,
+        "operation_date": "2026-12-08 10:15:00",
+        "type": "orders",
+        "posting_number": "0101-0001-1",
+        "item": { "sku": 500002, "quantity": 1, "price": 1250 },
+        "sale_commission": -125,
+        "delivery_charge": -60,
+        "ads_charge": -20
+      },
+      {
+        "operation_id": 7002,
+        "operation_date": "2026-12-09 18:40:00",
+        "type": "orders",
+        "posting_number": "0101-0002-1",
+        "item": { "sku": 500001, "quantity": 1, "price": 1500 },
+        "sale_commission": -150,
+        "delivery_charge": -50,
+        "ads_charge": -75
+      }
+    ]
+  }
+}

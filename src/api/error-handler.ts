@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { InsufficientStockError, NotFoundError } from '../domain/errors';
+import { ConflictError, NotFoundError } from '../domain/errors';
 
 const isClientError = (error: unknown): error is Error & { status: number } =>
   error instanceof Error && 'status' in error && Number(error.status) >= 400 && Number(error.status) < 500;
@@ -11,7 +11,7 @@ function toResponse(error: unknown) {
     return { status: 400, message };
   }
   if (error instanceof NotFoundError) return { status: 404, message: error.message };
-  if (error instanceof InsufficientStockError) return { status: 409, message: error.message };
+  if (error instanceof ConflictError) return { status: 409, message: error.message };
   if (isClientError(error)) return { status: error.status, message: 'Некорректный запрос' };
   return null;
 }

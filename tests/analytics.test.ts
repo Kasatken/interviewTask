@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { selectMarketplaces, selectProducts } from '../src/db/catalog';
 import { type Db, openDb } from '../src/db/connection';
-import { selectMarketplaces, selectProducts } from '../src/db/operations';
-import { InsufficientStockError } from '../src/domain/errors';
+import { ConflictError, InsufficientStockError } from '../src/domain/errors';
 import { loadSeed } from '../src/seed';
-import { getSales, getStock, getSummary } from '../src/services/analytics';
-import { addPurchase, addSale } from '../src/services/operations';
+import { getOperations, getStock, getSummary } from '../src/services/analytics';
+import { addPurchase, addReturn, addSale, deletePurchase, deleteReturn, deleteSale } from '../src/services/operations';
 
 const ALL_TIME = { from: '2026-01-01', to: '2026-12-31' };
 const rub = (rubles: number) => rubles * 100;
@@ -76,7 +76,7 @@ describe('добавление операций', () => {
   it('поступление задним числом меняет себестоимость уже проведённых продаж', () => {
     addPurchase(db, { productId: productA, date: '2026-12-02', qty: 1, unitCost: rub(500) });
 
-    const [wbSale, ozonSale] = getSales(db, { ...ALL_TIME, productId: productA, marketplaceId: null });
+    const [wbSale, ozonSale] = getOperations(db, { ...ALL_TIME, productId: productA, marketplaceId: null }).items;
     expect(ozonSale).toMatchObject({ cogs: rub(1300), profit: rub(1150) });
     expect(wbSale).toMatchObject({ cogs: rub(1000), profit: rub(200) });
   });
@@ -94,5 +94,63 @@ describe('добавление операций', () => {
     expect(() => addSale(db, newSale('2026-12-10', 2))).toThrow(InsufficientStockError);
     expect(() => addSale(db, newSale('2026-12-04', 2))).toThrow(InsufficientStockError);
     expect(getSummary(db, ALL_TIME)).toEqual(before);
+  });
+});
+
+describe('возвраты', () => {
+  const newReturn = (saleId: number) => ({
+    saleId,
+    date: '2026-12-20',
+    qty: 1,
+    commissionRefund: rub(100),
+    logistics: rub(50),
+  });
+
+  it('уменьшает прибыль в периоде возврата и не трогает период продажи', () => {
+    const saleId = addSale(db, newSale('2026-12-10', 1));
+    const beforeReturn = { from: '2026-12-01', to: '2026-12-19' };
+    const before = getSummary(db, beforeReturn);
+
+    addReturn(db, newReturn(saleId));
+
+    expect(getSummary(db, beforeReturn)).toEqual(before);
+    expect(getSummary(db, { from: '2026-12-20', to: '2026-12-20' }).total).toMatchObject({
+      qty: -1,
+      revenue: rub(-1500),
+      cogs: rub(-1000),
+      expenses: rub(-50),
+      profit: rub(-450),
+    });
+  });
+
+  it('возвращает товар в остатки начиная с даты возврата', () => {
+    addReturn(db, newReturn(addSale(db, newSale('2026-12-10', 1))));
+
+    expect(getStock(db, '2026-12-19').totalValue).toBe(rub(1800));
+    expect(getStock(db, '2026-12-20').totalValue).toBe(rub(2800));
+  });
+});
+
+describe('удаление операций', () => {
+  it('возвращает показатели к состоянию до операции', () => {
+    const before = getSummary(db, ALL_TIME);
+    const saleId = addSale(db, newSale('2026-12-10', 1));
+    const returnId = addReturn(db, { saleId, date: '2026-12-11', qty: 1, commissionRefund: 0, logistics: 0 });
+
+    expect(() => deleteSale(db, saleId)).toThrow(ConflictError);
+    deleteReturn(db, returnId);
+    deleteSale(db, saleId);
+
+    expect(getSummary(db, ALL_TIME)).toEqual(before);
+  });
+
+  it('не даёт удалить поступление, без которого не хватит товара на продажи', () => {
+    const [purchaseOfOne, purchaseOfThree] = [1, 2];
+
+    expect(() => deletePurchase(db, purchaseOfThree)).toThrow(InsufficientStockError);
+    expect(getStock(db, '2026-12-31').totalValue).toBe(rub(2800));
+
+    deletePurchase(db, purchaseOfOne);
+    expect(getStock(db, '2026-12-31').totalValue).toBe(rub(1800));
   });
 });

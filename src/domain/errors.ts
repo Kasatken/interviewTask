@@ -1,10 +1,10 @@
 export class NotFoundError extends Error {}
 
-export class InsufficientStockError extends Error {
+export class ConflictError extends Error {}
+
+export class InsufficientStockError extends ConflictError {
   constructor(date: string, missing: number) {
-    super(
-      `На ${date.split('-').reverse().join('.')} не хватает ${missing} шт. товара на складе. ` +
-        'Проверьте дату и количество или сначала добавьте поступление.',
-    );
+    const day = date.split('-').reverse().join('.');
+    super(`На ${day} не хватает ${missing} шт. товара. Проверьте даты и количество в поступлениях.`);
   }
 }

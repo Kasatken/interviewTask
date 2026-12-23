@@ -49,6 +49,19 @@ it.each([
   expect(await response.json()).toHaveProperty('error');
 });
 
+it('удаляет операцию и отвечает 404 на повторное удаление', async () => {
+  const { id } = await (await post('/purchases', JSON.stringify(purchase))).json();
+  const remove = () => fetch(`${baseUrl}/purchases/${id}`, { method: 'DELETE' });
+
+  expect((await remove()).status).toBe(204);
+  expect((await remove()).status).toBe(404);
+});
+
+it('не создаёт второй товар с тем же артикулом', async () => {
+  const response = await post('/products', JSON.stringify({ sku: 'A', name: 'Дубль', externalIds: [] }));
+  expect(response.status).toBe(409);
+});
+
 it('принимает поступление и сразу показывает его в остатках', async () => {
   expect((await post('/purchases', JSON.stringify(purchase))).status).toBe(201);
 

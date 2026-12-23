@@ -1,14 +1,37 @@
+import { selectProducts } from '../db/catalog';
 import type { Db } from '../db/connection';
-import { selectProducts } from '../db/operations';
-import { type Period, type SaleFilter, selectProfitRows, selectSaleLots, selectSales, selectStockLots } from '../db/reports';
+import {
+  countOperations,
+  countPurchases,
+  type OperationFilter,
+  type Period,
+  selectOperations,
+  selectProfitRows,
+  selectPurchases,
+  selectStockLots,
+} from '../db/reports';
 import { buildSummary } from '../domain/summary';
+
+export interface OperationLot {
+  date: string;
+  qty: number;
+  unitCost: number;
+}
 
 export const getSummary = (db: Db, period: Period) => buildSummary(selectProfitRows(db, period));
 
-export function getSales(db: Db, filter: SaleFilter) {
-  const lotsBySale = Map.groupBy(selectSaleLots(db, filter), (lot) => lot.saleId);
-  return selectSales(db, filter).map((sale) => ({ ...sale, lots: lotsBySale.get(sale.id) ?? [] }));
-}
+export const getPurchases = (db: Db, period: Period) => ({
+  total: countPurchases(db, period),
+  items: selectPurchases(db, period),
+});
+
+export const getOperations = (db: Db, filter: OperationFilter) => ({
+  total: countOperations(db, filter),
+  items: selectOperations(db, filter).map(({ lots, ...operation }) => ({
+    ...operation,
+    lots: JSON.parse(lots) as OperationLot[],
+  })),
+});
 
 export function getStock(db: Db, asOf: string) {
   const lotsByProduct = Map.groupBy(selectStockLots(db, asOf), (lot) => lot.productId);
@@ -24,5 +47,9 @@ export function getStock(db: Db, asOf: string) {
     };
   });
 
-  return { items, totalValue: items.reduce((sum, item) => sum + item.value, 0) };
+  return {
+    items,
+    totalQty: items.reduce((sum, item) => sum + item.qty, 0),
+    totalValue: items.reduce((sum, item) => sum + item.value, 0),
+  };
 }

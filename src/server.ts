@@ -1,7 +1,7 @@
 import { createApp } from './app';
 import { DB_FILE, HOST, PORT } from './config';
+import { selectProducts } from './db/catalog';
 import { openDb } from './db/connection';
-import { selectProducts } from './db/operations';
 import { loadSeed } from './seed';
 
 const db = openDb(DB_FILE);
